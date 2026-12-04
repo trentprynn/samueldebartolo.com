@@ -15,12 +15,21 @@
 :{$PORT} {
 	root * /var/www/html
 	encode gzip
+
+	# Revalidate pages and other stable URLs; Astro fingerprints /_astro/ assets.
+	header ?Cache-Control "no-cache"
+	header /_astro/* {
+		Cache-Control "public, max-age=31536000, immutable"
+		match status 2xx 304
+	}
+
 	@trailingSlash path_regexp trailingSlash ^(.+)/$
 	redir @trailingSlash {re.trailingSlash.1}{orig_?query} 308
 	try_files {path} {path}/index.html =404
 	file_server
 
 	handle_errors {
+		header Cache-Control "no-cache"
 		rewrite * /{err.status_code}.html
 		file_server
 	}
