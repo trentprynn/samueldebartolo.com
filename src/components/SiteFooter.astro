@@ -1,0 +1,285 @@
+---
+import { Check } from "@lucide/astro";
+import { studioEmail } from "../data/studio";
+
+const endpoint =
+  import.meta.env.PUBLIC_INQUIRY_FORM_URL || "https://formspree.io/f/xzegpwww";
+---
+
+<footer
+  class="site-footer"
+  aria-labelledby="inquiry-title"
+  transition:persist="site-footer"
+  transition:animate="none"
+>
+  <div class="inquiry-intro">
+    <h2 id="inquiry-title">discuss a project</h2>
+    <p>
+      tell me a little about what you're planning and where you are in the
+      process.
+    </p>
+    <a class="text-link" href={`mailto:${studioEmail}`}>
+      {studioEmail}
+    </a>
+  </div>
+
+  <form
+    id="project-inquiry"
+    aria-labelledby="inquiry-title"
+    action={endpoint}
+    method="post"
+    data-astro-reload
+  >
+    <div class="inquiry-fields">
+      <div class="field">
+        <label for="inquiry-name">name</label>
+        <input
+          id="inquiry-name"
+          name="name"
+          autocomplete="name"
+          maxlength="120"
+          required
+        />
+      </div>
+      <div class="field">
+        <label for="inquiry-email">email</label>
+        <input
+          id="inquiry-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          maxlength="254"
+          required
+        />
+      </div>
+      <div class="field wide">
+        <label for="inquiry-location">
+          project location <span>(optional)</span>
+        </label>
+        <input id="inquiry-location" name="location" maxlength="160" />
+      </div>
+      <div class="field wide">
+        <label for="inquiry-message">about your project</label>
+        <textarea
+          id="inquiry-message"
+          name="message"
+          rows="4"
+          maxlength="3000"
+          required
+        ></textarea>
+      </div>
+    </div>
+    <input name="_gotcha" hidden tabindex="-1" autocomplete="off" />
+
+    <div class="submit-row">
+      <button type="submit">send inquiry</button>
+      <div role="status">
+        <span class="inquiry-toast" data-inquiry-success hidden>
+          <Check size={16} aria-hidden="true" />
+          inquiry received
+        </span>
+      </div>
+    </div>
+    <div role="alert">
+      <p class="form-error" data-inquiry-error></p>
+    </div>
+  </form>
+</footer>
+
+<script>
+  // The shared footer persists across Astro navigations, including unsent text.
+  const form = document.querySelector<HTMLFormElement>("#project-inquiry");
+  const submit = form?.querySelector<HTMLButtonElement>(
+    "button[type='submit']",
+  );
+  const success = form?.querySelector<HTMLElement>("[data-inquiry-success]");
+  const error = form?.querySelector("[data-inquiry-error]");
+
+  if (form && submit && success && error) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+
+      submit.disabled = true;
+      submit.textContent = "sending...";
+      success.hidden = true;
+      error.textContent = "";
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData(form),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        if (response.status === 429) {
+          error.textContent =
+            "too many submissions. please wait a moment and try again.";
+          return;
+        }
+        if (!response.ok) throw new Error("inquiry rejected");
+
+        const result = await response.json();
+        if (result.ok !== true && typeof result.next !== "string") {
+          throw new Error("inquiry not confirmed");
+        }
+
+        form.reset();
+        success.hidden = false;
+        document.dispatchEvent(new Event("inquiry:received"));
+      } catch {
+        error.textContent =
+          "we couldn't confirm your inquiry. try again or email the studio directly.";
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "send inquiry";
+      }
+    });
+  }
+</script>
+
+<style>
+  .site-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: var(--layout-gap);
+    margin-top: var(--section-space);
+    padding-top: var(--intro-space);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .inquiry-intro {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+  }
+
+  .inquiry-intro p {
+    max-width: 32ch;
+    color: var(--color-text-muted);
+  }
+
+  .inquiry-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  label,
+  .inquiry-toast,
+  .form-error {
+    font-size: var(--font-size-small);
+  }
+
+  label span {
+    color: var(--color-text-muted);
+  }
+
+  .field :is(input, textarea) {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid
+      color-mix(in srgb, var(--color-text-muted) 65%, var(--color-background));
+    border-radius: 3px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .field :is(input, textarea):focus-visible {
+    outline-offset: 2px;
+  }
+
+  .submit-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 16px;
+  }
+
+  button {
+    min-width: 124px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-text-muted);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  button:not(:disabled):hover {
+    background: var(--color-text);
+    color: var(--color-background);
+  }
+
+  button:disabled {
+    color: var(--color-text-muted);
+    cursor: wait;
+  }
+
+  .inquiry-toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-rule);
+    border-radius: 3px;
+    background: var(--color-surface);
+  }
+
+  .inquiry-toast svg {
+    flex: none;
+    color: var(--color-accent);
+  }
+
+  .form-error:not(:empty) {
+    margin-top: 12px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .inquiry-toast:not([hidden]) {
+      animation: inquiry-reveal 180ms ease-out;
+    }
+  }
+
+  @keyframes inquiry-reveal {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (width > 900px) {
+    .site-footer {
+      margin-top: calc(var(--section-space) + 32px);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .site-footer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--intro-space);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .inquiry-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

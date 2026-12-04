@@ -1,103 +1,98 @@
 ---
-import DetailList from "../components/DetailList.astro";
-import ImageFrame from "../components/ImageFrame.astro";
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
 import PageHeading from "../components/PageHeading.astro";
-import { projectImages } from "../data/images";
+import ProjectMeta from "../components/ProjectMeta.astro";
+import { projectTileSizes } from "../data/project-image-sizes";
 import SiteLayout from "../layouts/SiteLayout.astro";
+
+const projects = (
+  await getCollection("projects", ({ data }) => !data.draft)
+).sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
 ---
 
 <SiteLayout
-  title="work | samuel debartolo"
-  description="selected architecture work by samuel debartolo, including the sojourn montrose adaptive reuse project in houston, texas."
+  title="selected architecture projects | samuel debartolo"
+  description="selected architecture projects and design studies by a tucson, arizona architecture studio, spanning homes, cafés, restaurants, and adaptive reuse."
 >
-  <article class="project-page" aria-labelledby="project-title">
-    <PageHeading
-      id="project-title"
-      title="sojourn montrose"
-      label="01 / selected work"
-    />
+  <section class="work" aria-labelledby="work-title">
+    <PageHeading id="work-title" title="selected work" />
 
-    <section class="project-intro" aria-label="project details">
-      <DetailList label="project details">
-        <div>
-          <dt>location</dt>
-          <dd>houston, texas</dd>
-        </div>
-        <div>
-          <dt>type</dt>
-          <dd>adaptive reuse / worship</dd>
-        </div>
-        <div>
-          <dt>role</dt>
-          <dd>design, documentation, construction support</dd>
-        </div>
-      </DetailList>
-
-      <p class="project-text">
-        while finishing my graduate thesis i began to aid a small houston-based
-        church in developing a property for their weekly gathering. the goal was
-        to lightly touch an existing historic church while also creating a
-        beautiful and sacred internal experience for worship. the design strips
-        the building back to its raw materials and lets the work breathe with
-        updated light and air qualities.
-      </p>
-    </section>
-
-    <section class="image-grid" aria-label="project image gallery">
-      {projectImages.map((image) => (
-        <ImageFrame image={image} />
+    <ul class="work-grid" role="list">
+      {projects.map(({ id, data: project }, index) => (
+        <li>
+          <a class="project-link" href={`/work/${id}`}>
+            <Image
+              src={project.cover.src}
+              alt=""
+              width={1200}
+              widths={[360, 480, 640, 960, 1200]}
+              sizes={projectTileSizes}
+              format="webp"
+              quality={76}
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchpriority={index === 0 ? "high" : undefined}
+            />
+            <div class="project-caption">
+              <h2 class="project-name">{project.title}</h2>
+              <ProjectMeta type={project.type} location={project.location} />
+            </div>
+          </a>
+        </li>
       ))}
-    </section>
-  </article>
+    </ul>
+  </section>
 </SiteLayout>
 
 <style>
-  .project-page {
+  .work {
     display: grid;
-    gap: var(--section-space);
+    gap: var(--intro-space);
   }
 
-  .project-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: start;
-    gap: var(--layout-gap);
-  }
-
-  .project-text {
-    max-width: 52ch;
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-prose);
-    line-height: var(--line-height-body);
-    text-wrap: pretty;
-  }
-
-  .image-grid {
+  .work-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--section-space) 32px;
-    --image-frame-aspect-ratio: 17 / 11;
+    gap: 48px 32px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
   }
 
-  .image-grid :global(figure:nth-child(even)) {
-    margin-top: var(--section-space);
+  .project-link {
+    display: block;
   }
 
-  @media (max-width: 900px) {
-    .project-intro {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .project-link img {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    background: var(--color-surface);
+  }
+
+  .project-caption {
+    display: grid;
+    gap: 8px;
+    padding-top: 16px;
+  }
+
+  .project-name {
+    text-decoration: underline 1px transparent;
+    transition:
+      text-underline-offset 160ms ease,
+      text-decoration-color 160ms ease;
+  }
+
+  .project-link:is(:hover, :focus-visible) .project-name {
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.35em;
   }
 
   @media (max-width: 600px) {
-    .image-grid {
+    .work-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .image-grid :global(figure:nth-child(even)) {
-      margin-top: 0;
+      gap: 36px;
     }
   }
 </style>

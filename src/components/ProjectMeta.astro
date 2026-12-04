@@ -1,0 +1,22 @@
+---
+interface Props {
+  type: string;
+  location?: string;
+}
+
+const { type, location } = Astro.props;
+---
+
+<p class="project-meta">
+  <span>{type}</span>
+  {location && <span>{location}</span>}
+</p>
+
+<style>
+  .project-meta {
+    display: grid;
+    gap: 2px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+</style>

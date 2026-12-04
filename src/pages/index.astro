@@ -1,41 +1,44 @@
 ---
 import DetailList from "../components/DetailList.astro";
+import PageHeading from "../components/PageHeading.astro";
 import RotatingSketch from "../components/RotatingSketch.astro";
+import { studioEmail } from "../data/studio";
 import SiteLayout from "../layouts/SiteLayout.astro";
 ---
 
-<SiteLayout title="samuel debartolo">
+<SiteLayout
+  title="samuel debartolo | architect in tucson, arizona"
+  description="an architecture studio in tucson, arizona, exploring how light, materials, and sound shape homes, hospitality, and spaces for gathering."
+>
   <section class="studio-intro" aria-labelledby="studio-title">
-    <h1 id="studio-title" class="visually-hidden">
-      samuel debartolo architecture studio
-    </h1>
-
     <div class="studio-record">
+      <PageHeading id="studio-title" title="architecture studio">
+        <p class="studio-location">tucson, arizona</p>
+      </PageHeading>
+
+      <p class="studio-approach">
+        a small architecture practice working through atmosphere, restraint,
+        material character, and careful reuse.
+      </p>
+
       <DetailList label="studio details">
-        <div>
-          <dt>location</dt>
-          <dd>tucson, arizona</dd>
-        </div>
         <div>
           <dt>telephone</dt>
           <dd>
-            <a href="tel:+16023270390">602.327.0390</a>
+            <a class="text-link" href="tel:+16023270390">
+              602.327.0390
+            </a>
           </dd>
         </div>
         <div>
           <dt>email</dt>
           <dd>
-            <a href="mailto:studio@samueldebartolo.com">
-              studio@samueldebartolo.com
+            <a class="text-link" href={`mailto:${studioEmail}`}>
+              {studioEmail}
             </a>
           </dd>
         </div>
       </DetailList>
-
-      <p class="studio-statement">
-        a small architecture practice working through atmosphere, restraint, and
-        essential human experience
-      </p>
     </div>
 
     <aside class="sketch-panel" aria-label="study sketch">
@@ -54,17 +57,25 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 
   .studio-record {
     display: grid;
-    gap: var(--section-space);
-    padding-top: 24px;
+    gap: var(--intro-space);
   }
 
-  .studio-statement {
-    max-width: 32ch;
-    margin: 0;
+  .studio-approach {
+    max-width: var(--text-measure);
+  }
+
+  .studio-record :global(.detail-list) {
+    max-width: 28rem;
+    gap: 0;
+  }
+
+  .studio-location,
+  .studio-record :global(.detail-list dt) {
     color: var(--color-text-muted);
-    font-size: var(--font-size-lead);
-    line-height: 1.3;
-    text-wrap: pretty;
+  }
+
+  .studio-record :global(.detail-list dt) {
+    font-size: inherit;
   }
 
   .sketch-panel {
@@ -73,18 +84,14 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     justify-self: end;
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 760px) {
     .studio-intro {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--section-space);
     }
 
-    .studio-record {
-      padding-top: 0;
-    }
-
     .sketch-panel {
-      justify-self: center;
+      justify-self: start;
     }
   }
 </style>

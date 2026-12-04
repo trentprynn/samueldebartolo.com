@@ -1,25 +1,46 @@
 ---
-import { X } from "@lucide/astro";
+import { Download, X } from "@lucide/astro";
 ---
 
-<dialog class="image-preview" data-image-modal aria-label="image preview">
-  <button
-    type="button"
-    class="preview-close"
-    data-preview-close
-    aria-label="close image preview"
-    autofocus
-  >
-    <X size={24} stroke-width={1.5} aria-hidden="true" />
-  </button>
-  <button
-    type="button"
-    class="preview-image"
-    data-preview-close
-    aria-label="close enlarged image"
-  >
-    <img data-preview-image alt="" decoding="async" />
-  </button>
+<dialog
+  class="image-preview"
+  data-image-modal
+  aria-label="image preview"
+  aria-describedby="preview-caption"
+>
+  <div class="preview-actions">
+    <a
+      href="#"
+      class="preview-action"
+      download
+      data-preview-download
+      data-astro-reload
+      aria-label="download image"
+      title="download image"
+    >
+      <Download size={22} stroke-width={1.5} aria-hidden="true" />
+    </a>
+    <button
+      type="button"
+      class="preview-action"
+      data-preview-close
+      aria-label="close image preview"
+      title="close image preview"
+      autofocus
+    >
+      <X size={24} stroke-width={1.5} aria-hidden="true" />
+    </button>
+  </div>
+  <figure class="preview-figure">
+    <img
+      data-preview-image
+      data-preview-close
+      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      alt=""
+      decoding="async"
+    />
+    <figcaption id="preview-caption" data-preview-caption></figcaption>
+  </figure>
 </dialog>
 
 <style>
@@ -32,82 +53,126 @@ import { X } from "@lucide/astro";
     max-height: none;
     margin: 0;
     border: 0;
-    padding: 72px var(--site-gutter) 32px;
+    padding: 16px var(--site-gutter) 24px;
     background: transparent;
     color: var(--color-text);
   }
 
   .image-preview[open] {
     display: grid;
-    place-items: center;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
   }
 
   .image-preview::backdrop {
     background: rgba(23, 23, 21, 0.97);
   }
 
+  .image-preview[data-linework] {
+    background: var(--color-background);
+  }
+
+  .image-preview[data-linework] img {
+    mix-blend-mode: lighten;
+  }
+
   :global(body:has(.image-preview[open])) {
     overflow: hidden;
   }
 
-  .preview-close {
-    position: absolute;
-    top: 16px;
-    right: var(--site-gutter);
+  .preview-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .preview-action {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
+    border-radius: 4px;
     color: var(--color-text-muted);
     cursor: pointer;
   }
 
-  .preview-close:hover {
+  .preview-action:hover {
     color: var(--color-text);
   }
 
-  .preview-image {
-    display: block;
+  .preview-action:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .preview-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .preview-figure img {
     max-width: 100%;
+    min-height: min(96px, 30dvh);
+    margin-block-start: auto;
+    object-fit: contain;
     cursor: zoom-out;
   }
 
-  .preview-image img {
-    max-width: 100%;
-    max-height: calc(100dvh - 104px);
-    object-fit: contain;
+  .preview-figure img[data-loading] {
+    visibility: hidden;
+  }
+
+  figcaption {
+    flex-shrink: 0;
+    margin-block-end: auto;
+    text-align: center;
   }
 </style>
 
 <script>
+  let previewRequest = 0;
+
   function previewElements() {
     const dialog =
       document.querySelector<HTMLDialogElement>("[data-image-modal]");
     const image = dialog?.querySelector<HTMLImageElement>(
       "[data-preview-image]",
     );
-    return dialog && image ? { dialog, image } : undefined;
+    const caption = dialog?.querySelector("[data-preview-caption]");
+    const download = dialog?.querySelector<HTMLAnchorElement>(
+      "[data-preview-download]",
+    );
+    return dialog && image && caption && download
+      ? { dialog, image, caption, download }
+      : undefined;
   }
 
   function closePreview() {
     previewElements()?.dialog.close();
   }
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     if (!(event.target instanceof Element)) return;
     const preview = previewElements();
     if (!preview) return;
 
     if (
       event.target === preview.dialog ||
+      event.target === preview.image.parentElement ||
       event.target.closest("[data-preview-close]")
     ) {
       closePreview();
       return;
     }
 
-    const trigger = event.target.closest<HTMLElement>("[data-preview-open]");
-    if (!trigger?.dataset.previewSrc) return;
+    const trigger = event.target.closest<HTMLAnchorElement>(
+      "a[data-preview-open]",
+    );
+    if (!trigger) return;
     if (
       event.button !== 0 ||
       event.metaKey ||
@@ -118,11 +183,39 @@ import { X } from "@lucide/astro";
       return;
 
     event.preventDefault();
-    preview.image.src = trigger.dataset.previewSrc;
-    preview.image.alt = trigger.dataset.previewAlt ?? "";
+    const request = ++previewRequest;
+    preview.dialog.toggleAttribute(
+      "data-linework",
+      trigger.hasAttribute("data-linework"),
+    );
+    // Browsers can keep painting the old bitmap while the new source loads.
+    preview.image.setAttribute("data-loading", "");
+    preview.image.src = trigger.href;
+    preview.image.alt = trigger.querySelector("img")?.alt ?? "";
+    const caption =
+      trigger
+        .closest("figure")
+        ?.querySelector("figcaption")
+        ?.textContent?.trim() ?? "";
+    preview.caption.textContent = caption;
+    preview.download.href = trigger.href;
+    preview.download.download = trigger.dataset.previewOpen ?? "";
     // Safari does not always focus clicked links; give the dialog a return target.
     trigger.focus({ preventScroll: true });
     preview.dialog.showModal();
+
+    try {
+      await preview.image.decode();
+    } catch {
+      if (request === previewRequest && preview.dialog.open) {
+        preview.caption.textContent = "image couldn't load";
+      }
+      return;
+    }
+
+    if (request === previewRequest && preview.dialog.open) {
+      preview.image.removeAttribute("data-loading");
+    }
   });
 
   // Delegation survives ClientRouter swaps; native dialogs handle focus and Escape.

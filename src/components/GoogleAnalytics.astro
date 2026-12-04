@@ -1,0 +1,49 @@
+---
+const measurementId = "G-RW1SEYQ6C9";
+const productionOrigin = Astro.site?.origin;
+---
+
+{import.meta.env.PROD && productionOrigin && <script
+  define:vars={{ measurementId, productionOrigin }}
+>
+  if (window.location.origin === productionOrigin && !window.sdAnalyticsReady) {
+    window.sdAnalyticsReady = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag =
+      window.gtag ||
+      function gtag() {
+        // Use the Google tag's expected queue entry shape.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer.push(arguments);
+      };
+
+    window.gtag("js", new Date());
+    window.gtag("config", measurementId, { send_page_view: false });
+
+    let previousPage = "";
+
+    function trackPageView() {
+      const { origin, pathname, search } = window.location;
+      const pageLocation = origin + pathname + search;
+      if (pageLocation === previousPage) return;
+
+      window.gtag("event", "page_view", {
+        page_location: pageLocation,
+        page_title: document.title,
+        page_referrer: previousPage || document.referrer,
+      });
+      previousPage = pageLocation;
+    }
+
+    trackPageView();
+    document.addEventListener("astro:page-load", trackPageView);
+    document.addEventListener("inquiry:received", () => {
+      window.gtag("event", "generate_lead");
+    });
+
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+    document.head.append(tag);
+  }
+</script>}

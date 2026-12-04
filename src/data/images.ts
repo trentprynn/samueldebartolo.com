@@ -1,14 +1,8 @@
-import brocconi from "../assets/sketches/brocconi_671_809.png";
-import catholicChurch from "../assets/sketches/catholic_church_710_864.png";
-import kunsthausZurich from "../assets/sketches/kunsthaus_zurich_595_788.png";
-import stBenedict from "../assets/sketches/st_benedict_612_831.png";
-import thermeVals from "../assets/sketches/therme_vals_287_327.png";
-import exteriorFrontDark from "../assets/montrose/exterior_front_dark_2550_1650.jpeg";
-import exteriorFrontWithChildren from "../assets/montrose/exterior_front_with_children_2550_1650.jpeg";
-import exteriorRear from "../assets/montrose/exterior_rear_2550_1650.jpeg";
-import interiorPews from "../assets/montrose/interior_pews_2550_1650.jpeg";
-import interiorPlayRoom from "../assets/montrose/interior_play_room_2550_1650.jpeg";
-import interiorService from "../assets/montrose/interior_service_2550_1650.jpeg";
+import brocconi from "../assets/sketches/brocconi.png";
+import catholicChurch from "../assets/sketches/catholic-church.png";
+import kunsthausZurich from "../assets/sketches/kunsthaus-zurich.png";
+import stBenedict from "../assets/sketches/st-benedict.png";
+import thermeVals from "../assets/sketches/therme-vals.png";
 import type { ImageMetadata } from "astro";
 
 export type SiteImage = {
@@ -42,38 +36,5 @@ export const sketchImages = [
     src: thermeVals,
     alt: "therme vals sketch",
     caption: "study sketch / therme vals",
-  },
-] satisfies SiteImage[];
-
-export const projectImages = [
-  {
-    src: exteriorFrontWithChildren,
-    alt: "montrose sanctuary exterior featuring children playing",
-    caption: "front approach",
-  },
-  {
-    src: interiorPews,
-    alt: "montrose sanctuary interior pews",
-    caption: "sanctuary interior",
-  },
-  {
-    src: exteriorRear,
-    alt: "montrose sanctuary exterior rear",
-    caption: "rear elevation",
-  },
-  {
-    src: interiorPlayRoom,
-    alt: "montrose sanctuary children's play room",
-    caption: "children's room",
-  },
-  {
-    src: exteriorFrontDark,
-    alt: "montrose sanctuary exterior front at night",
-    caption: "evening exterior",
-  },
-  {
-    src: interiorService,
-    alt: "montrose sanctuary interior during service",
-    caption: "gathering",
   },
 ] satisfies SiteImage[];

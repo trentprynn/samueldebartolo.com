@@ -1,7 +1,10 @@
 ---
+import { getEntry } from "astro:content";
 import PageHeading from "../components/PageHeading.astro";
 import { pressLinks } from "../data/press";
 import SiteLayout from "../layouts/SiteLayout.astro";
+
+const sojourn = await getEntry("projects", "sojourn-montrose");
 ---
 
 <SiteLayout
@@ -9,13 +12,9 @@ import SiteLayout from "../layouts/SiteLayout.astro";
   description="press, publications, and selected references for samuel debartolo's architecture work."
 >
   <section class="press-page" aria-labelledby="press-title">
-    <PageHeading
-      id="press-title"
-      title="selected references"
-      label="press / publications"
-    />
+    <PageHeading id="press-title" title="press and publications" />
 
-    <ol class="press-list">
+    <ol class="press-list" role="list">
       {pressLinks.map((link, index) => (
         <li>
           <a
@@ -34,55 +33,66 @@ import SiteLayout from "../layouts/SiteLayout.astro";
         </li>
       ))}
     </ol>
+
+    {sojourn && !sojourn.data.draft && (
+      <p class="project-reference">
+        <a class="text-link" href={`/work/${sojourn.id}`}>
+          view the {sojourn.data.title} project
+        </a>
+      </p>
+    )}
   </section>
 </SiteLayout>
 
 <style>
   .press-page {
     display: grid;
-    gap: var(--section-space);
+    gap: var(--intro-space);
   }
 
   .press-list {
-    display: grid;
-    gap: 8px;
     padding: 0;
     margin: 0;
     list-style: none;
+    border-bottom: 1px solid var(--color-rule);
   }
 
   .press-link {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) minmax(0, 0.45fr);
-    align-items: center;
-    gap: 24px;
-    padding: 24px 0;
+    grid-template-columns: 2.5em minmax(0, 1fr) minmax(0, 0.45fr);
+    align-items: baseline;
+    gap: 20px;
+    padding-block: 22px;
+    border-top: 1px solid var(--color-rule);
+    overflow-wrap: anywhere;
   }
 
   .press-number {
-    color: var(--color-text-subtle);
+    color: var(--color-text-muted);
     font-size: var(--font-size-small);
     font-variant-numeric: tabular-nums;
   }
 
   .press-title {
-    font-size: var(--font-size-entry);
+    font-size: var(--font-size-heading);
     line-height: 1.3;
+    text-wrap: balance;
   }
 
   .press-meta {
     color: var(--color-text-muted);
     font-size: var(--font-size-small);
+    text-wrap: pretty;
   }
 
   .press-link:focus-visible {
     color: var(--color-accent);
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 760px) {
     .press-link {
-      grid-template-columns: 32px minmax(0, 1fr);
-      gap: 8px 16px;
+      grid-template-columns: 1.75em minmax(0, 1fr);
+      gap: 6px 12px;
     }
 
     .press-meta {

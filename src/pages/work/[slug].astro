@@ -1,0 +1,224 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getImage } from "astro:assets";
+import {
+  getCollection,
+  getEntry,
+  render,
+  type CollectionEntry,
+} from "astro:content";
+import DetailList from "../../components/DetailList.astro";
+import ImageFrame from "../../components/ImageFrame.astro";
+import PageHeading from "../../components/PageHeading.astro";
+import ProjectMeta from "../../components/ProjectMeta.astro";
+import { pressLinks } from "../../data/press";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
+export const getStaticPaths = (async () =>
+  (
+    await getCollection(
+      "projects",
+      ({ data }) => import.meta.env.DEV || !data.draft,
+    )
+  ).map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  entry: CollectionEntry<"projects">;
+}
+
+const { entry } = Astro.props;
+const project = entry.data;
+const [{ Content }, related, socialImage] = await Promise.all([
+  render(entry),
+  project.related && getEntry(project.related),
+  getImage({
+    src: project.cover.src,
+    width: 1200,
+    height: 630,
+    fit: "cover",
+    format: "jpeg",
+    quality: 85,
+  }),
+]);
+const recognition = pressLinks.filter((link) => link.project === entry.id);
+const credits = [
+  ...(project.role ? [{ role: "studio role", name: project.role }] : []),
+  ...project.credits,
+];
+---
+
+<SiteLayout
+  title={`${project.title} | samuel debartolo`}
+  description={project.description}
+  noindex={project.draft}
+  socialImage={{ src: socialImage.src, alt: project.cover.alt }}
+>
+  <article class="project-page" aria-labelledby="project-title">
+    <div class="project-opening">
+      <PageHeading
+        id="project-title"
+        title={project.title}
+        label={project.draft ? "draft" : undefined}
+      >
+        <a slot="before" class="text-link work-link" href="/work">
+          works
+        </a>
+        <ProjectMeta type={project.type} location={project.location} />
+      </PageHeading>
+      <div class="opening-image">
+        <ImageFrame image={project.cover} opening />
+      </div>
+    </div>
+
+    <section class="project-intro" aria-label="project overview">
+      <div class="project-story">
+        <Content />
+      </div>
+      {credits.length > 0 && (
+        <DetailList label="project credits">
+          {credits.map(({ role, name }) => (
+            <div>
+              <dt>{role}</dt>
+              <dd>{name}</dd>
+            </div>
+          ))}
+        </DetailList>
+      )}
+    </section>
+
+    {project.comparisons.length > 0 && (
+      <section class="comparisons" aria-labelledby="comparisons-title">
+        <h2 id="comparisons-title">before and after</h2>
+        {project.comparisons.map((pair) => (
+          <section class="comparison">
+            <h3>{pair.title}</h3>
+            <div class="image-grid comparison-grid">
+              {pair.images.map((image) => (
+                <ImageFrame image={image} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </section>
+    )}
+
+    <section class="image-grid" aria-label="project gallery">
+      {project.gallery.map((image) => (
+        <ImageFrame image={image} />
+      ))}
+    </section>
+
+    {recognition.length > 0 && (
+      <section class="recognition" aria-labelledby="recognition-title">
+        <h2 id="recognition-title">recognition and press</h2>
+        <ul role="list">
+          {recognition.map((link) => (
+            <li>
+              <a class="text-link" href={link.href}>
+                {link.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {related && !related.data.draft && (
+      <nav class="related-work" aria-label="related work">
+        <p>related work</p>
+        <a class="text-link" href={`/work/${related.id}`}>
+          {related.data.title}
+        </a>
+      </nav>
+    )}
+  </article>
+</SiteLayout>
+
+<style>
+  .project-page {
+    display: grid;
+    gap: var(--section-space);
+  }
+
+  .project-opening {
+    display: grid;
+    gap: var(--intro-space);
+  }
+
+  .work-link {
+    margin-top: -8px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  h3 {
+    color: var(--color-text-muted);
+  }
+
+  .related-work p {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .opening-image {
+    --image-frame-aspect-ratio: 16 / 9;
+  }
+
+  .project-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--layout-gap);
+  }
+
+  .project-story {
+    display: grid;
+    gap: 18px;
+    max-width: var(--text-measure);
+    color: var(--color-text-muted);
+  }
+
+  .comparisons,
+  .comparison {
+    display: grid;
+    gap: 28px;
+  }
+
+  .comparison {
+    gap: 12px;
+  }
+
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 44px 32px;
+  }
+
+  .comparison-grid {
+    gap: 20px 32px;
+  }
+
+  .recognition ul {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 760px) {
+    .project-intro {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .image-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 28px;
+    }
+  }
+</style>

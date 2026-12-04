@@ -1,22 +1,35 @@
 ---
-import { getImage, Picture } from "astro:assets";
+import { getImage, Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
 import { Maximize2 } from "@lucide/astro";
-import type { SiteImage } from "../data/images";
+import { imageDownloadName } from "../data/image-download";
+import {
+  projectOpeningSizes,
+  projectTileSizes,
+} from "../data/project-image-sizes";
 
 type Props = {
-  image: SiteImage;
+  image: CollectionEntry<"projects">["data"]["cover"];
+  opening?: boolean;
 };
 
-const { image } = Astro.props;
-const widths = [400, 640, 960, 1400, 2000];
-// Match the shared shell gutters and the work page's two-column gallery.
-const sizes =
-  "(max-width: 360px) calc(100vw - 40px), (max-width: 600px) calc(100vw - 48px), (max-width: 900px) calc((100vw - 96px) / 2), (max-width: 1260px) calc((100vw - 112px) / 2), 574px";
-const previewWidth = Math.min(image.src.width, 2000);
+const { image, opening = false } = Astro.props;
+const { src, crop, linework } = image;
+const displayWidth = Math.min(src.width, opening ? 1600 : 1200);
+const previewWidth = Math.min(src.width, 2000);
+const cropRatio = crop && crop[0] / crop[1];
+const fit = crop ? "cover" : undefined;
+const previewFormat = linework ? "png" : "jpeg";
+const widths = (opening ? [400, 640, 960, 1200, 1600] : [400, 640, 960, 1200])
+  .filter((width) => width < displayWidth)
+  .concat(displayWidth);
 const preview = await getImage({
-  src: image.src,
+  src,
   width: previewWidth,
-  format: "jpeg",
+  height: cropRatio ? Math.round(previewWidth / cropRatio) : undefined,
+  fit,
+  format: previewFormat,
+  quality: linework ? undefined : 88,
 });
 ---
 
@@ -25,19 +38,22 @@ const preview = await getImage({
     href={preview.src}
     class="image-button"
     data-astro-reload
-    data-preview-open
-    data-preview-src={preview.src}
-    data-preview-alt={image.alt}
+    data-preview-open={imageDownloadName(src.src, linework ? "png" : "jpg")}
+    data-linework={linework || undefined}
     aria-label={`open image preview: ${image.alt}`}
   >
-    <Picture
-      src={image.src}
+    <Image
+      src={src}
       alt={image.alt}
+      width={displayWidth}
+      height={cropRatio ? Math.round(displayWidth / cropRatio) : undefined}
+      fit={fit}
       widths={widths}
-      sizes={sizes}
-      formats={["webp"]}
-      fallbackFormat="jpeg"
-      loading="lazy"
+      sizes={opening ? projectOpeningSizes : projectTileSizes}
+      format="webp"
+      quality={78}
+      loading={opening ? "eager" : "lazy"}
+      fetchpriority={opening ? "high" : undefined}
       decoding="async"
     />
     <span class="expand-cue" aria-hidden="true">
@@ -55,8 +71,6 @@ const preview = await getImage({
 
   .image-frame figcaption {
     margin-top: 12px;
-    color: var(--color-text-subtle);
-    font-size: var(--font-size-small);
   }
 
   .image-button {
@@ -75,10 +89,13 @@ const preview = await getImage({
     object-fit: cover;
   }
 
-  .image-button picture {
-    display: block;
-    width: 100%;
-    height: 100%;
+  .image-button[data-linework] {
+    background: var(--color-background);
+  }
+
+  .image-button[data-linework] img {
+    /* Knock out the dark paper of opaque drawings without changing the linework. */
+    mix-blend-mode: lighten;
   }
 
   .expand-cue {

@@ -3,33 +3,35 @@ interface Props {
   id: string;
   title: string;
   label?: string;
+  description?: string;
 }
 
-const { id, title, label } = Astro.props;
+const { id, title, label, description } = Astro.props;
 ---
 
 <header class="page-heading">
-  {label && <p>{label}</p>}
+  <slot name="before" />
+  {label && <p class="page-label">{label}</p>}
   <h1 id={id}>{title}</h1>
+  {description && <p class="page-description">{description}</p>}
+  <slot />
 </header>
 
 <style>
   .page-heading {
     display: grid;
-    gap: 16px;
+    justify-items: start;
+    gap: 12px;
+    min-width: 0;
   }
 
-  p {
-    margin: 0;
-    color: var(--color-text-subtle);
+  .page-label {
+    color: var(--color-text-muted);
     font-size: var(--font-size-small);
   }
 
-  h1 {
-    margin: 0;
-    font-size: var(--font-size-title);
-    font-weight: 400;
-    line-height: var(--line-height-heading);
-    overflow-wrap: anywhere;
+  .page-description {
+    max-inline-size: var(--text-measure);
+    color: var(--color-text-muted);
   }
 </style>

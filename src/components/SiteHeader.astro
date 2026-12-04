@@ -1,0 +1,157 @@
+---
+import { ExternalLink } from "@lucide/astro";
+import { Image } from "astro:assets";
+import wordmark from "../assets/brand/wordmark.png";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const workCurrent =
+  path === "/work"
+    ? "page"
+    : path.startsWith("/work/")
+      ? "location"
+      : undefined;
+---
+
+<header class="site-header">
+  <a
+    href="/"
+    class="site-mark"
+    aria-label="samuel debartolo home"
+    transition:persist="site-mark"
+    transition:animate="none"
+  >
+    <Image
+      src={wordmark}
+      alt=""
+      width={280}
+      widths={[208, 280, 416, 560, 840]}
+      sizes="(max-width: 900px) 208px, 280px"
+      format="png"
+      loading="eager"
+    />
+  </a>
+
+  <nav aria-label="primary navigation">
+    <ul role="list">
+      <li>
+        <a href="/" aria-current={path === "/" ? "page" : undefined}>
+          about
+        </a>
+      </li>
+      <li>
+        <a href="/work" aria-current={workCurrent}>
+          works
+        </a>
+      </li>
+      <li>
+        <a href="/press" aria-current={path === "/press" ? "page" : undefined}>
+          press
+        </a>
+      </li>
+      <li>
+        <a href="https://plynefurniture.com" target="_blank" rel="noreferrer">
+          shop
+          <ExternalLink class="external-link-icon" aria-hidden="true" />
+          <span class="visually-hidden">
+            {" "}
+            (opens plyne furniture in a new tab)
+          </span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .site-mark {
+    display: grid;
+    flex: none;
+    align-items: center;
+    width: 280px;
+    max-width: 100%;
+    min-height: 44px;
+  }
+
+  .site-mark img {
+    width: 100%;
+    height: auto;
+  }
+
+  nav {
+    max-width: calc(100% + 16px);
+    margin-inline: -8px;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+    color: var(--color-text-muted);
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.4em;
+    transition:
+      color 160ms ease,
+      text-decoration-color 160ms ease;
+  }
+
+  li a:hover {
+    color: var(--color-text);
+    text-decoration-color: var(--color-text-muted);
+  }
+
+  li a[aria-current] {
+    color: var(--color-text);
+    text-decoration-color: var(--color-accent);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .external-link-icon {
+    flex: none;
+    width: 0.8em;
+    height: 0.8em;
+    stroke-width: 1.5;
+  }
+
+  @media (max-width: 900px) {
+    .site-mark {
+      width: 208px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    nav {
+      width: calc(100% + 16px);
+    }
+
+    ul {
+      justify-content: space-between;
+    }
+  }
+</style>

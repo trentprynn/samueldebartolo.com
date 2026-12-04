@@ -1,10 +1,12 @@
 ---
+import { ChevronLeft, ChevronRight, Maximize2 } from "@lucide/astro";
 import { getImage } from "astro:assets";
+import { imageDownloadName } from "../data/image-download";
 import { sketchImages, type SiteImage } from "../data/images";
 
 // Match the home page's sketch panel, including its 360px maximum width.
 const sizes =
-  "(max-width: 360px) calc(100vw - 40px), (max-width: 408px) calc(100vw - 48px), (min-width: 901px) and (max-width: 1142px) calc((100vw - 152px) * 4 / 11), 360px";
+  "(max-width: 360px) calc(100vw - 40px), (max-width: 408px) calc(100vw - 48px), (min-width: 761px) and (max-width: 900px) calc((100vw - 104px) * 4 / 11), (min-width: 901px) and (max-width: 1142px) calc((100vw - 152px) * 4 / 11), 360px";
 
 async function sketchData(image: SiteImage) {
   const widths = [
@@ -20,6 +22,7 @@ async function sketchData(image: SiteImage) {
     ),
   );
   const fallback = variants.at(-1);
+  const preview = await getImage({ src: image.src, format: "png" });
 
   if (!fallback) {
     throw new Error(`No generated sketch variants for ${image.caption}.`);
@@ -28,6 +31,8 @@ async function sketchData(image: SiteImage) {
   return {
     alt: image.alt,
     caption: image.caption,
+    preview: preview.src,
+    filename: imageDownloadName(image.src.src, "png"),
     height: fallback.attributes.height,
     src: fallback.src,
     srcset: variants
@@ -41,109 +46,374 @@ const sketches = await Promise.all(sketchImages.map(sketchData));
 const initialSketch = sketches[0];
 ---
 
-<figure class="image-frame sketch-image" data-rotating-sketch>
-  <div class="image-button image-button-static">
-    <img
-      data-rotating-sketch-image
-      src={initialSketch.src}
-      srcset={initialSketch.srcset}
-      sizes={sizes}
-      alt={initialSketch.alt}
-      width={initialSketch.width}
-      height={initialSketch.height}
-      loading="eager"
-      decoding="async"
-    />
-  </div>
-  <figcaption data-rotating-sketch-caption>{initialSketch.caption}</figcaption>
-</figure>
+<sketch-carousel
+  role="group"
+  aria-roledescription="carousel"
+  aria-label="study sketches"
+  data-sketches={JSON.stringify(sketches)}
+>
+  <figure class="sketch-image">
+    <figcaption>
+      <span data-sketch-caption>{initialSketch.caption}</span>
+      <span class="sketch-controls">
+        <button
+          type="button"
+          data-sketch-previous
+          aria-label="previous sketch"
+          title="previous sketch"
+        >
+          <ChevronLeft size={18} stroke-width={1.5} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          data-sketch-next
+          aria-label="next sketch"
+          title="next sketch"
+        >
+          <ChevronRight size={18} stroke-width={1.5} aria-hidden="true" />
+        </button>
+      </span>
+    </figcaption>
+    <a
+      href={initialSketch.preview}
+      class="image-button"
+      data-astro-reload
+      data-preview-open={initialSketch.filename}
+      aria-label={`open image preview: ${initialSketch.alt}`}
+    >
+      <img
+        src={initialSketch.src}
+        srcset={initialSketch.srcset}
+        sizes={sizes}
+        alt={initialSketch.alt}
+        width={initialSketch.width}
+        height={initialSketch.height}
+        loading="eager"
+        decoding="async"
+      />
+      <span class="expand-cue" aria-hidden="true">
+        <Maximize2 size={16} stroke-width={1.5} />
+      </span>
+      <span
+        class="sketch-progress"
+        data-sketch-progress
+        aria-hidden="true"
+      ></span>
+    </a>
+  </figure>
+  <span class="visually-hidden" data-sketch-status aria-live="polite"></span>
+</sketch-carousel>
 
-<script
-  type="application/json"
-  data-rotating-sketch-data
-  set:html={JSON.stringify(sketches)}
-/>
 <script>
+  const sketchInterval = 8000;
+  // Keep manual browsing in effect across Astro navigation, but not reloads.
+  let autoplayStopped = false;
+
   interface Sketch {
     src: string;
     srcset: string;
+    preview: string;
+    filename: string;
     alt: string;
     caption: string;
     width: number;
     height: number;
   }
 
-  document.addEventListener("astro:page-load", () => {
-    const storageKey = "lastSketchSrc";
-    const frame = document.querySelector("[data-rotating-sketch]");
-    const image = document.querySelector("[data-rotating-sketch-image]");
-    const caption = document.querySelector("[data-rotating-sketch-caption]");
-    const dataElement = document.querySelector("[data-rotating-sketch-data]");
+  class SketchCarousel extends HTMLElement {
+    #cleanup?: () => void;
 
-    if (
-      frame instanceof HTMLElement &&
-      image instanceof HTMLImageElement &&
-      caption instanceof HTMLElement &&
-      dataElement?.textContent
-    ) {
-      const sketches: Sketch[] = JSON.parse(dataElement.textContent);
-      if (!sketches.length) return;
-      let lastSrc = null;
-      try {
-        lastSrc = localStorage.getItem(storageKey);
-      } catch {
-        // The initial sketch still works when browser storage is unavailable.
-      }
-      const lastIndex = sketches.findIndex((sketch) => sketch.src === lastSrc);
-      const nextIndex =
-        lastIndex === -1 ? 0 : (lastIndex + 1) % sketches.length;
-      const selected = sketches[nextIndex];
+    connectedCallback() {
+      if (this.#cleanup || !this.dataset.sketches) return;
 
-      image.srcset = selected.srcset;
-      image.src = selected.src;
-      image.alt = selected.alt;
-      image.width = selected.width;
-      image.height = selected.height;
-      caption.textContent = selected.caption;
-      try {
-        localStorage.setItem(storageKey, selected.src);
-      } catch {
-        // Remembering the previous sketch is optional.
-      }
+      const sketches: Sketch[] = JSON.parse(this.dataset.sketches);
+      const link = this.querySelector("a");
+      const image = this.querySelector("img");
+      const caption = this.querySelector("[data-sketch-caption]");
+      const status = this.querySelector("[data-sketch-status]");
+      const progress = this.querySelector("[data-sketch-progress]");
+      const dialog =
+        document.querySelector<HTMLDialogElement>("[data-image-modal]");
+      if (
+        sketches.length < 2 ||
+        !link ||
+        !image ||
+        !caption ||
+        !progress ||
+        !dialog
+      )
+        return;
+
+      const motion = matchMedia("(prefers-reduced-motion: reduce)");
+      const events = new AbortController();
+      const { signal } = events;
+      let inView = false;
+      let hovered = false;
+      let index = 0;
+      let pending: HTMLImageElement | undefined;
+      let fade: Animation | undefined;
+
+      const clock = progress.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: sketchInterval, fill: "both" },
+      );
+      clock.pause();
+      clock.currentTime = 0;
+
+      const autoplayEnabled = () => !autoplayStopped && !motion.matches;
+
+      const canAutoplay = () =>
+        autoplayEnabled() &&
+        inView &&
+        !hovered &&
+        !document.hidden &&
+        !dialog.open;
+
+      const syncPlayback = () => {
+        this.toggleAttribute("data-autoplay", autoplayEnabled());
+        if (canAutoplay() && !pending) {
+          clock.play();
+        } else {
+          clock.pause();
+        }
+      };
+
+      const stopAutoplay = () => {
+        autoplayStopped = true;
+        syncPlayback();
+        clock.currentTime = 0;
+      };
+
+      const advance = async (step: number, manual = false) => {
+        if (manual) stopAutoplay();
+        if (dialog.open || (!manual && (pending || !canAutoplay()))) return;
+        const next = (index + step + sketches.length) % sketches.length;
+        const sketch = sketches[next];
+
+        // Decode the next sketch before replacing the one on screen.
+        const incoming = new Image();
+        pending = incoming;
+        syncPlayback();
+        incoming.sizes = image.sizes;
+        incoming.srcset = sketch.srcset;
+        incoming.src = sketch.src;
+
+        try {
+          await incoming.decode();
+          if (signal.aborted || pending !== incoming || dialog.open) return;
+          if (!manual && !canAutoplay()) return;
+
+          index = next;
+          image.srcset = sketch.srcset;
+          image.src = sketch.src;
+          image.alt = sketch.alt;
+          image.width = sketch.width;
+          image.height = sketch.height;
+          link.href = sketch.preview;
+          link.dataset.previewOpen = sketch.filename;
+          link.setAttribute("aria-label", `open image preview: ${sketch.alt}`);
+          caption.textContent = sketch.caption;
+          if (manual && status) status.textContent = sketch.caption;
+          if (!motion.matches) {
+            fade?.cancel();
+            fade = image.animate([{ opacity: 0.25 }, { opacity: 1 }], {
+              duration: 260,
+              easing: "ease-out",
+            });
+          }
+        } catch {
+          if (!signal.aborted && pending === incoming) stopAutoplay();
+        } finally {
+          if (!signal.aborted && pending === incoming) {
+            pending = undefined;
+            clock.currentTime = 0;
+            syncPlayback();
+          }
+        }
+      };
+
+      const viewport = new IntersectionObserver(
+        ([entry]) => {
+          inView = entry.isIntersecting;
+          syncPlayback();
+        },
+        { threshold: 0.15 },
+      );
+      viewport.observe(link);
+
+      const modal = new MutationObserver(() => {
+        if (dialog.open) stopAutoplay();
+      });
+      modal.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+
+      clock.onfinish = () => void advance(1);
+      this.addEventListener(
+        "pointerenter",
+        (event) => {
+          if (event.pointerType !== "mouse") return;
+          hovered = true;
+          syncPlayback();
+        },
+        { signal },
+      );
+      this.addEventListener(
+        "pointerleave",
+        () => {
+          hovered = false;
+          syncPlayback();
+        },
+        { signal },
+      );
+      this.addEventListener(
+        "focusin",
+        (event) => {
+          if (
+            !(event.target instanceof Element) ||
+            !event.target.matches(":focus-visible")
+          )
+            return;
+          stopAutoplay();
+        },
+        { signal },
+      );
+      document.addEventListener("visibilitychange", syncPlayback, { signal });
+      motion.addEventListener(
+        "change",
+        () => {
+          if (motion.matches) fade?.cancel();
+          syncPlayback();
+        },
+        { signal },
+      );
+      this.querySelector("[data-sketch-previous]")?.addEventListener(
+        "click",
+        () => void advance(-1, true),
+        { signal },
+      );
+      this.querySelector("[data-sketch-next]")?.addEventListener(
+        "click",
+        () => void advance(1, true),
+        { signal },
+      );
+
+      this.dataset.ready = "";
+      syncPlayback();
+      this.#cleanup = () => {
+        events.abort();
+        viewport.disconnect();
+        modal.disconnect();
+        clock.onfinish = null;
+        clock.cancel();
+        fade?.cancel();
+      };
     }
-  });
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = undefined;
+    }
+  }
+
+  customElements.define("sketch-carousel", SketchCarousel);
 </script>
 
 <style>
+  sketch-carousel {
+    display: block;
+  }
+
+  .sketch-controls {
+    display: flex;
+    visibility: hidden;
+  }
+
+  sketch-carousel[data-ready] .sketch-controls {
+    visibility: visible;
+  }
+
+  .sketch-controls button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center end;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .sketch-controls button:is(:hover, :focus-visible) {
+    color: var(--color-text);
+  }
+
   .sketch-image {
     margin: 0;
-  }
-
-  .sketch-image .image-button {
-    aspect-ratio: 3 / 4;
-  }
-
-  .sketch-image .image-button-static {
-    cursor: default;
   }
 
   .sketch-image .image-button img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: top center;
+    object-fit: cover;
   }
 
   .sketch-image figcaption {
-    margin-top: 16px;
-    color: var(--color-text-subtle);
-    font-size: var(--font-size-small);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    max-inline-size: none;
+    margin-block-end: 4px;
   }
 
   .image-button {
     position: relative;
     display: block;
     width: 100%;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  .sketch-progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    background: var(--color-text);
+    transform-origin: left;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  sketch-carousel[data-autoplay] .sketch-progress {
+    visibility: visible;
+  }
+
+  .expand-cue {
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block-end: 4px;
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    background: var(--color-background);
+    color: var(--color-text-muted);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .image-button:is(:hover, :focus-visible) .expand-cue {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .expand-cue {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .expand-cue {
+      transition: none;
+    }
   }
 </style>

@@ -8,20 +8,19 @@
   --color-surface: #201f1c;
   --color-text: #eeeae1;
   --color-text-muted: #aaa69b;
-  --color-text-subtle: #96938a;
   --color-accent: #8fa76b;
-  --font-size-small: 14px;
-  --font-size-body: 16px;
-  --font-size-prose: 18px;
-  --font-size-entry: 24px;
-  --font-size-lead: 28px;
-  --font-size-title: 40px;
+  --color-rule: #3c3b36;
+  --font-size-small: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-heading: 1.5rem;
   --line-height-heading: 1.15;
   --line-height-body: 1.5;
+  --text-measure: 52ch;
   --site-max-width: 1180px;
   --site-gutter: 40px;
   --layout-gap: 72px;
-  --page-space: 88px;
+  --page-space: 72px;
+  --intro-space: 32px;
   --section-space: 72px;
   background: var(--color-background);
   color: var(--color-text);
@@ -33,6 +32,7 @@
 
 html {
   min-height: 100%;
+  scrollbar-gutter: stable;
   background: var(--color-background);
 }
 
@@ -42,6 +42,35 @@ body {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   letter-spacing: 0;
+}
+
+:where(h1, h2, h3, p, dt, dd, figcaption) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(h1, h2, h3) {
+  font-weight: 400;
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+
+:where(h1, h2) {
+  font-size: var(--font-size-heading);
+}
+
+:where(h3) {
+  font-size: var(--font-size-body);
+}
+
+:where(p, figcaption) {
+  text-wrap: pretty;
+}
+
+:where(figcaption) {
+  max-inline-size: var(--text-measure);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
 }
 
 button,
@@ -59,6 +88,25 @@ a {
 
 a:hover {
   color: var(--color-accent);
+}
+
+.text-link {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  padding-block: 8px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-text-muted);
+  transition:
+    color 160ms ease,
+    text-underline-offset 160ms ease;
+}
+
+.text-link:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+  text-underline-offset: 0.45em;
 }
 
 button {
@@ -102,7 +150,7 @@ img {
   :root {
     --site-gutter: 32px;
     --layout-gap: 40px;
-    --page-space: 64px;
+    --page-space: 56px;
     --section-space: 56px;
   }
 }
@@ -110,11 +158,10 @@ img {
 @media (max-width: 600px) {
   :root {
     --site-gutter: 24px;
-    --page-space: 48px;
+    --page-space: 36px;
+    --intro-space: 24px;
     --section-space: 40px;
-    --font-size-title: 32px;
-    --font-size-lead: 24px;
-    --font-size-entry: 20px;
+    --font-size-heading: 1.375rem;
   }
 }
 

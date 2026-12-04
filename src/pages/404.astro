@@ -12,31 +12,19 @@ import SiteLayout from "../layouts/SiteLayout.astro";
     <PageHeading
       id="not-found-title"
       title="page not found"
-      label="404 / not found"
+      label="404"
+      description="the page may have moved, or the address may be incorrect."
     />
-    <p>
-      the requested page may have moved, or the address may have been entered
-      incorrectly.
-    </p>
-    <a href="/">return home</a>
+    <a class="text-link" href="/">
+      return home
+    </a>
   </section>
 </SiteLayout>
 
 <style>
   .not-found {
     display: grid;
-    gap: 32px;
-    max-width: 480px;
-  }
-
-  .not-found p {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-prose);
-  }
-
-  .not-found a {
-    width: fit-content;
-    text-decoration: underline;
+    justify-items: start;
+    gap: var(--intro-space);
   }
 </style>

@@ -16,7 +16,7 @@
 	root * /var/www/html
 	encode gzip
 	@trailingSlash path_regexp trailingSlash ^(.+)/$
-	redir @trailingSlash {re.trailingSlash.1} 308
+	redir @trailingSlash {re.trailingSlash.1}{orig_?query} 308
 	try_files {path} {path}/index.html =404
 	file_server
 
